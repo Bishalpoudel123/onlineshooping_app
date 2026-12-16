@@ -1,30 +1,18 @@
-// lib/main.dart
-import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
+import 'firebase_options.dart';
 import 'screens/login.dart';
-//import 'firebase_options.dart'; // If using FlutterFire CLI
+import 'screens/main_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
-  print("PROJECT ID: ${Firebase.app().options.projectId}");
-  print("APP ID: ${Firebase.app().options.appId}");
-  runApp(const MyApp());
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'ShopNepal',
-      theme: ThemeData(
-        primarySwatch: Colors.red,
-        fontFamily: 'Roboto',
-      ),
-      home: const Login(),
-      debugShowCheckedModeBanner: false,
-    );
-  }
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  final user = await FirebaseAuth.instance.authStateChanges().first;
+  runApp(MaterialApp(
+    title: 'ShopNepal',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.red)),
+    home: user == null ? const Login() : const MainScreen(),
+  ));
 }

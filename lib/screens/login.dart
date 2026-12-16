@@ -17,16 +17,16 @@ class Login extends StatefulWidget {
 }
 
 class _LoginState extends State<Login> with SingleTickerProviderStateMixin {
-  final emailController    = TextEditingController();
+  final emailController = TextEditingController();
   final passwordController = TextEditingController();
-  final _formKey           = GlobalKey<FormState>();
+  final _formKey = GlobalKey<FormState>();
 
-  bool isLoading      = false;
-  bool obscurePass    = true;
+  bool isLoading = false;
+  bool obscurePass = true;
 
   late final AnimationController _animController;
-  late final Animation<double>    _fadeAnim;
-  late final Animation<Offset>    _slideAnim;
+  late final Animation<double> _fadeAnim;
+  late final Animation<Offset> _slideAnim;
 
   @override
   void initState() {
@@ -41,7 +41,7 @@ class _LoginState extends State<Login> with SingleTickerProviderStateMixin {
     );
     _slideAnim = Tween<Offset>(
       begin: const Offset(0, 0.12),
-      end:   Offset.zero,
+      end: Offset.zero,
     ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
 
     _animController.forward();
@@ -58,14 +58,22 @@ class _LoginState extends State<Login> with SingleTickerProviderStateMixin {
   // ── Error message helper ──────────────────────────────────────────────────
   String _authErrorMsg(FirebaseAuthException e) {
     switch (e.code) {
-      case 'user-not-found':       return 'यो email मा account छैन।';
-      case 'wrong-password':       return 'Password मिलेन।';
-      case 'invalid-email':        return 'Valid email राख्नुस्।';
-      case 'user-disabled':        return 'Account disabled छ।';
-      case 'invalid-credential':   return 'Email वा Password गलत छ।';
-      case 'too-many-requests':    return 'धेरै पटक try भयो। अलि पछि गर्नुस्।';
-      case 'network-request-failed': return 'Internet connection check गर्नुस्।';
-      default:                     return e.message ?? 'Login failed. Try again.';
+      case 'user-not-found':
+        return 'यो email मा account छैन।';
+      case 'wrong-password':
+        return 'Password मिलेन।';
+      case 'invalid-email':
+        return 'Valid email राख्नुस्।';
+      case 'user-disabled':
+        return 'Account disabled छ।';
+      case 'invalid-credential':
+        return 'Email वा Password गलत छ।';
+      case 'too-many-requests':
+        return 'धेरै पटक try भयो। अलि पछि गर्नुस्।';
+      case 'network-request-failed':
+        return 'Internet connection check गर्नुस्।';
+      default:
+        return e.message ?? 'Login failed. Try again.';
     }
   }
 
@@ -78,7 +86,7 @@ class _LoginState extends State<Login> with SingleTickerProviderStateMixin {
 
     try {
       await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email:    emailController.text.trim(),
+        email: emailController.text.trim(),
         password: passwordController.text.trim(),
       );
 
@@ -87,7 +95,7 @@ class _LoginState extends State<Login> with SingleTickerProviderStateMixin {
       unawaited(
         EmailService.sendWelcomeEmail(
           toEmail: emailController.text.trim(),
-          toName:  name,
+          toName: name,
         ),
       );
 
@@ -102,7 +110,8 @@ class _LoginState extends State<Login> with SingleTickerProviderStateMixin {
     } on FirebaseAuthException catch (e) {
       if (mounted) _showSnack(_authErrorMsg(e), Colors.red.shade700);
     } catch (e) {
-      if (mounted) _showSnack('Something went wrong. Try again.', Colors.red.shade700);
+      if (mounted)
+        _showSnack('Something went wrong. Try again.', Colors.red.shade700);
     } finally {
       if (mounted) setState(() => isLoading = false);
     }
@@ -184,8 +193,10 @@ class _LoginState extends State<Login> with SingleTickerProviderStateMixin {
                         icon: Icons.email_outlined,
                       ),
                       validator: (v) {
-                        if (v == null || v.trim().isEmpty) return 'Email required';
-                        if (!RegExp(r'^[\w\.-]+@[\w\.-]+\.\w+$').hasMatch(v.trim())) {
+                        if (v == null || v.trim().isEmpty)
+                          return 'Email required';
+                        if (!RegExp(r'^[\w\.-]+@[\w\.-]+\.\w+$')
+                            .hasMatch(v.trim())) {
                           return 'Valid email राख्नुस्';
                         }
                         return null;
@@ -285,7 +296,8 @@ class _LoginState extends State<Login> with SingleTickerProviderStateMixin {
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Text(
                             'वा',
-                            style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
+                            style: TextStyle(
+                                color: Colors.grey.shade400, fontSize: 13),
                           ),
                         ),
                         Expanded(child: Divider(color: Colors.grey.shade300)),
@@ -299,7 +311,8 @@ class _LoginState extends State<Login> with SingleTickerProviderStateMixin {
                       children: [
                         Text(
                           "Account छैन? ",
-                          style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+                          style: TextStyle(
+                              color: Colors.grey.shade600, fontSize: 14),
                         ),
                         GestureDetector(
                           onTap: () => Navigator.pushReplacement(
@@ -395,7 +408,8 @@ class _LoginState extends State<Login> with SingleTickerProviderStateMixin {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: TextStyle(color: Colors.grey.shade600)),
+            child:
+                Text('Cancel', style: TextStyle(color: Colors.grey.shade600)),
           ),
           ElevatedButton(
             onPressed: () async {

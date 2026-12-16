@@ -35,8 +35,8 @@ class EmailService {
       subject: 'Order Confirmed: $productName',
       content: 'Hi $toName,\n\n'
                'Your order for "$productName" has been confirmed!\n\n'
-               'Amount Paid: Rs. ${productPrice.toStringAsFixed(2)}\n'
-               'Payment Method: Khalti\n\n'
+               'Amount to pay: Rs. ${productPrice.toStringAsFixed(2)}\n'
+               'Payment Method: Cash on Delivery\n\n'
                'Your item will be delivered soon.\n\n'
                'Thank you for shopping with ShopNepal!\n\nShopNepal Team',
     );

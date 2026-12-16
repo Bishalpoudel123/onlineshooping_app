@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 //import '../services/auth_service.dart';
 import 'login.dart';
+import 'orders_screen.dart';
+import 'admin_screen.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/cart_store.dart';
 
 class Profile extends StatefulWidget {
   const Profile({super.key});
@@ -56,6 +60,7 @@ class _ProfileState extends State<Profile> {
 
     if (confirm == true) {
       await AuthService.signOut();
+      cart.clear();
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
         context,
@@ -107,12 +112,29 @@ class _ProfileState extends State<Profile> {
 
             const Divider(),
 
+            FutureBuilder(
+              future: FirebaseFirestore.instance
+                  .doc('admins/${FirebaseAuth.instance.currentUser?.uid}')
+                  .get(),
+              builder: (_, snap) => snap.data?.exists == true
+                  ? ListTile(
+                      leading: const Icon(Icons.admin_panel_settings,
+                          color: Colors.red),
+                      title: const Text('Admin Panel'),
+                      onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const AdminScreen())),
+                    )
+                  : const SizedBox.shrink(),
+            ),
             ListTile(
               leading: const Icon(Icons.shopping_bag_outlined,
                   color: Colors.red),
               title: const Text('My Orders'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () {},
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const OrdersScreen())),
             ),
             ListTile(
               leading: const Icon(Icons.location_on_outlined,

@@ -1,17 +1,44 @@
 class ProductCart {
+  final String id;
+  final String category;
   final String name;
   final double price;
   final String description;
   final String image;
 
   const ProductCart({
+    this.id = '',
+    this.category = 'General',
     required this.name,
     required this.price,
     required this.description,
     required this.image,
   });
 
-  static List<ProductCart> products = [
+  factory ProductCart.fromMap(String id, Map<String, dynamic> m) => ProductCart(
+        id: id,
+        name: m['name'] ?? '',
+        price: (m['price'] as num? ?? 0).toDouble(),
+        description: m['description'] ?? '',
+        image: m['image'] ?? '',
+        category: m['category'] ?? 'General',
+      );
+
+  Map<String, dynamic> toMap() => {
+        'name': name,
+        'price': price,
+        'description': description,
+        'image': image,
+        'category': category,
+      };
+
+  String get _key => id.isEmpty ? name : id;
+  @override
+  bool operator ==(Object other) => other is ProductCart && other._key == _key;
+  @override
+  int get hashCode => _key.hashCode;
+
+  static List<ProductCart> samples = [
     ProductCart(
       name: 'Sunglasses',
       price: 1500.99,
