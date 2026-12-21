@@ -1,49 +1,49 @@
 rules_version = '2';
 service cloud.firestore {
-  match /databases/{database}/documents {
-    // ======== USER COLLECTION ========
+  match /databases/{db}/documents {
+    function me() { return request.auth.uid; }
+    function signedIn() { return request.auth != null; }
+    function blocked() {
+      let p = /databases/$(db)/documents/users/$(me());
+      return exists(p) && get(p).data.get('blocked', false) == true;
+    }
+    function adminPath(email) { return /databases/$(db)/documents/admins/$(email); }
+    function myEmail() { return request.auth.token.email; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function ownEmail() { return request.resource.data.get('email', myEmail()).lower() == myEmail(); }
+    function isAdmin() { return verified() && exists(adminPath(myEmail())) && !blocked(); }
+    function isSuper() { return isAdmin() && get(adminPath(myEmail())).data.role == 'super'; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    match /admins/{email} {
+      allow get: if signedIn() && (myEmail() == email || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSuper() && email == email.lower()
+        && request.resource.data.role == 'admin';
+      allow delete: if isSuper() && resource.data.role != 'super';
+    }
     match /users/{uid} {
-      // Allow users to read and write their own profile
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if request.auth != null && request.auth.uid == uid;
-      
-      // Allow creating a new user profile during signup
-      allow create: if request.auth != null && request.auth.uid == uid;
-    }
+      allow read: if signedIn() && (me() == uid || isAdmin());
+      allow create: if signedIn() && me() == uid && ownEmail()
+        && !('blocked' in request.resource.data);
+      allow update: if signedIn() && (
+        (me() == uid && !blocked() && !changed().hasAny(['blocked', 'email'])) ||
+        (isAdmin() && changed().hasOnly(['blocked']) && !exists(adminPath(resource.data.get('email', '-').lower()))));
 
-    // ======== PRODUCTS COLLECTION ========
-    match /products/{document=**} {
-      // Allow anyone to read products
-      allow read: if true;
-      
-      // Allow authenticated users to write (for admins)
-      allow write: if request.auth != null;
+      match /orders/{id} {
+        allow read: if signedIn() && me() == uid;
+        allow create: if signedIn() && me() == uid && !blocked()
+          && request.resource.data.status == 'Pending'
+          && request.resource.data.amount > 0;
+      }
     }
-
-    // ======== CART COLLECTION ========
-    match /carts/{uid}/{document=**} {
-      // Allow users to read and write their own cart
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if request.auth != null && request.auth.uid == uid;
+    match /{path=**}/orders/{id} {
+      allow read: if isAdmin();
+      allow update: if isAdmin() && changed().hasOnly(['status']);
     }
-
-    // ======== ORDERS COLLECTION ========
-    match /orders/{uid}/{document=**} {
-      // Allow users to read and write their own orders
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if request.auth != null && request.auth.uid == uid;
-    }
-
-    // ======== FAVORITES COLLECTION ========
-    match /favorites/{uid}/{document=**} {
-      // Allow users to read and write their own favorites
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if request.auth != null && request.auth.uid == uid;
-    }
-
-    // ======== DEFAULT - DENY ALL ========
-    match /{document=**} {
-      allow read, write: if false;
+    match /products/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
     }
   }
 }

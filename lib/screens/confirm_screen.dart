@@ -18,6 +18,21 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    _loadSaved();
+  }
+
+  Future<void> _loadSaved() async {
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    final data =
+        (await FirebaseFirestore.instance.doc('users/$uid').get()).data();
+    if (!mounted) return;
+    if (_address.text.isEmpty) _address.text = data?['address'] ?? '';
+    if (_phone.text.isEmpty) _phone.text = data?['phone'] ?? '';
+  }
+
+  @override
   void dispose() {
     _address.dispose();
     _phone.dispose();
@@ -45,6 +60,10 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
         'status': 'Pending',
         'createdAt': FieldValue.serverTimestamp(),
       });
+      await FirebaseFirestore.instance.doc('users/${user.uid}').set({
+        'address': _address.text.trim(),
+        'phone': _phone.text.trim(),
+      }, SetOptions(merge: true));
       final sent = await EmailService.sendOrderConfirmationEmail(
         toEmail: user.email ?? '',
         toName: await AuthService.getCurrentUserName(),

@@ -17,7 +17,7 @@ class Profile extends StatefulWidget {
 }
 
 class _ProfileState extends State<Profile> {
-  String userName  = 'User';
+  String userName = 'User';
   String userEmail = '';
 
   @override
@@ -27,11 +27,11 @@ class _ProfileState extends State<Profile> {
   }
 
   Future<void> _loadUser() async {
-    final name  = await AuthService.getCurrentUserName();
+    final name = await AuthService.getCurrentUserName();
     final email = FirebaseAuth.instance.currentUser?.email ?? '';
     if (mounted) {
       setState(() {
-        userName  = name;
+        userName = name;
         userEmail = email;
       });
     }
@@ -48,11 +48,9 @@ class _ProfileState extends State<Profile> {
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancel')),
           ElevatedButton(
-            style:
-                ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(context, true),
-            child:
-                const Text('Logout', style: TextStyle(color: Colors.white)),
+            child: const Text('Logout', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -100,8 +98,7 @@ class _ProfileState extends State<Profile> {
 
             Text(
               userName,
-              style: const TextStyle(
-                  fontSize: 22, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
             Text(
@@ -112,47 +109,48 @@ class _ProfileState extends State<Profile> {
 
             const Divider(),
 
-            FutureBuilder(
-              future: FirebaseFirestore.instance
-                  .doc('admins/${FirebaseAuth.instance.currentUser?.uid}')
-                  .get(),
-              builder: (_, snap) => snap.data?.exists == true
-                  ? ListTile(
-                      leading: const Icon(Icons.admin_panel_settings,
-                          color: Colors.red),
-                      title: const Text('Admin Panel'),
-                      onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const AdminScreen())),
-                    )
-                  : const SizedBox.shrink(),
-            ),
+            if ((FirebaseAuth.instance.currentUser?.email ?? '').isNotEmpty)
+              StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance
+                    .doc(
+                        'admins/${FirebaseAuth.instance.currentUser!.email!.toLowerCase()}')
+                    .snapshots(),
+                builder: (_, snap) => snap.data?.exists == true
+                    ? ListTile(
+                        leading: const Icon(Icons.admin_panel_settings,
+                            color: Colors.red),
+                        title: const Text('Admin Panel'),
+                        onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const AdminScreen())),
+                      )
+                    : const SizedBox.shrink(),
+              ),
             ListTile(
-              leading: const Icon(Icons.shopping_bag_outlined,
-                  color: Colors.red),
+              leading:
+                  const Icon(Icons.shopping_bag_outlined, color: Colors.red),
               title: const Text('My Orders'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const OrdersScreen())),
             ),
             ListTile(
-              leading: const Icon(Icons.location_on_outlined,
-                  color: Colors.red),
+              leading:
+                  const Icon(Icons.location_on_outlined, color: Colors.red),
               title: const Text('Saved Addresses'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {},
             ),
             ListTile(
-              leading: const Icon(Icons.notifications_outlined,
-                  color: Colors.red),
+              leading:
+                  const Icon(Icons.notifications_outlined, color: Colors.red),
               title: const Text('Notifications'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {},
             ),
             ListTile(
-              leading:
-                  const Icon(Icons.settings_outlined, color: Colors.red),
+              leading: const Icon(Icons.settings_outlined, color: Colors.red),
               title: const Text('Settings'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {},
@@ -162,8 +160,7 @@ class _ProfileState extends State<Profile> {
 
             ListTile(
               leading: const Icon(Icons.logout, color: Colors.red),
-              title: const Text('Logout',
-                  style: TextStyle(color: Colors.red)),
+              title: const Text('Logout', style: TextStyle(color: Colors.red)),
               onTap: _logout,
             ),
             const SizedBox(height: 20),

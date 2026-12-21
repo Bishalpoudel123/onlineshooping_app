@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/cart_store.dart';
+import 'block_gate.dart';
 import 'cart_screen.dart';
 import 'favorites_screen.dart';
 import 'homepage_screen.dart';
@@ -16,7 +17,8 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return BlockGate(
+        child: Scaffold(
       body: IndexedStack(index: _index, children: const [
         HomepageScreen(),
         CartScreen(),
@@ -47,6 +49,6 @@ class _MainScreenState extends State<MainScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 }

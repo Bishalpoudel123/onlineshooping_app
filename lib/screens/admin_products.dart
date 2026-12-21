@@ -7,15 +7,16 @@ class AdminProducts extends StatelessWidget {
   CollectionReference<Map<String, dynamic>> get _col =>
       FirebaseFirestore.instance.collection('products');
 
-  Future<void> _add(BuildContext context) async {
+  Future<void> _save(BuildContext context,
+      [DocumentSnapshot<Map<String, dynamic>>? doc]) async {
     final fields = {
       for (final k in ['name', 'price', 'category', 'description', 'image'])
-        k: TextEditingController()
+        k: TextEditingController(text: '${doc?.data()?[k] ?? ''}')
     };
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('New product'),
+        title: Text(doc == null ? 'New product' : 'Edit product'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             for (final f in fields.entries)
@@ -41,7 +42,7 @@ class AdminProducts extends StatelessWidget {
       }
       return;
     }
-    await _col.add(ProductCart(
+    await (doc?.reference ?? _col.doc()).set(ProductCart(
       name: v('name'),
       price: price,
       category: v('category').isEmpty ? 'General' : v('category'),
@@ -54,7 +55,7 @@ class AdminProducts extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       floatingActionButton: FloatingActionButton(
-          onPressed: () => _add(context), child: const Icon(Icons.add)),
+          onPressed: () => _save(context), child: const Icon(Icons.add)),
       body: StreamBuilder(
         stream: _col.snapshots(),
         builder: (_, snap) {
@@ -78,6 +79,7 @@ class AdminProducts extends StatelessWidget {
               ListTile(
                 title: Text(d.data()['name'] ?? ''),
                 subtitle: Text('Rs. ${d.data()['price']}'),
+                onTap: () => _save(context, d),
                 trailing: IconButton(
                     icon: const Icon(Icons.delete),
                     onPressed: () => d.reference.delete()),

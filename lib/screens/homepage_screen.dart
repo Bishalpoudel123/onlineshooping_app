@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../models/cart_store.dart';
 import '../models/product.dart';
-import '../widgets/producd_card.dart';
 import 'detail_screen.dart';
 
 class HomepageScreen extends StatefulWidget {
@@ -68,19 +67,62 @@ class _HomepageScreenState extends State<HomepageScreen> {
                       onSelected: (_) => setState(() => _category = c),
                     ),
                 ]),
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: list.length,
-                    itemBuilder: (context, i) => GestureDetector(
-              onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => DetailScreen(product: list[i]))),
-              child: ProductCard(
-                      product: list[i],
-                      onAdd: () => cart.change(list[i], 1),
-                    ),
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                        colors: [Colors.red, Colors.deepOrange]),
+                    borderRadius: BorderRadius.circular(16),
                   ),
+                  child: const Text('ShopNepal\nCash on Delivery available',
+                      style: TextStyle(color: Colors.white, fontSize: 18)),
+                ),
+                Expanded(
+                  child: GridView.builder(
+                    padding: const EdgeInsets.all(12),
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 220,
+                            mainAxisExtent: 250,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12),
+                    itemCount: list.length,
+                    itemBuilder: (context, i) {
+                      final p = list[i];
+                      return Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => DetailScreen(product: p))),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: Image.network(p.image,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => const Icon(
+                                          Icons.broken_image,
+                                          size: 60)),
+                                ),
+                                ListTile(
+                                  title: Text(p.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis),
+                                  subtitle: Text(
+                                      'Rs. ${p.price.toStringAsFixed(0)}'),
+                                  trailing: IconButton(
+                                      icon: const Icon(Icons.add_shopping_cart,
+                                          color: Colors.red),
+                                      onPressed: () => cart.change(p, 1)),
+                                ),
+                              ]),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ]);

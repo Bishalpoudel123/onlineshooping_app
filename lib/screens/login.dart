@@ -4,9 +4,11 @@ import 'package:e_commerce/servies/auth_servies.dart';
 import 'package:e_commerce/servies/email_servies.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'signup.dart';
 import 'main_screen.dart';
+import 'admin_screen.dart';
 import '../widgets/custom_text_field.dart';
 
 class Login extends StatefulWidget {
@@ -23,6 +25,7 @@ class _LoginState extends State<Login> with SingleTickerProviderStateMixin {
 
   bool isLoading = false;
   bool obscurePass = true;
+  bool _isAdminMode = false; // false = Customer login, true = Admin login
 
   late final AnimationController _animController;
   late final Animation<double> _fadeAnim;
@@ -85,12 +88,40 @@ class _LoginState extends State<Login> with SingleTickerProviderStateMixin {
     setState(() => isLoading = true);
 
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
+      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: emailController.text.trim(),
         password: passwordController.text.trim(),
       );
 
       final name = await AuthService.getCurrentUserName();
+
+      if (_isAdminMode) {
+        // Admin login selected: only let them in if their email is in
+        // the admins collection, otherwise sign out and show an error.
+        final email = credential.user?.email?.toLowerCase() ?? '';
+        final adminDoc =
+            await FirebaseFirestore.instance.doc('admins/$email').get();
+
+        if (!mounted) return;
+
+        if (adminDoc.exists) {
+          _showSnack('Welcome, $name! 👋', Colors.green);
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const AdminScreen()),
+          );
+        } else {
+          await FirebaseAuth.instance.signOut();
+          if (!mounted) return;
+          _showSnack(
+            'Yo account admin haina. Customer mode bata login garnus.',
+            Colors.red.shade700,
+          );
+        }
+        return;
+      }
+
+      // Customer login (default)
       // Send email asynchronously without blocking login
       unawaited(
         EmailService.sendWelcomeEmail(
@@ -175,13 +206,99 @@ class _LoginState extends State<Login> with SingleTickerProviderStateMixin {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Login to your account',
+                      _isAdminMode ? 'Login as Admin' : 'Login to your account',
                       style: TextStyle(
                         color: Colors.grey.shade500,
                         fontSize: 14,
                       ),
                     ),
-                    const SizedBox(height: 40),
+                    const SizedBox(height: 24),
+
+                    // ── Customer / Admin toggle ─────────────────────────────
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setState(() => _isAdminMode = false),
+                              child: Container(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: !_isAdminMode
+                                      ? Colors.red
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.person,
+                                        size: 18,
+                                        color: !_isAdminMode
+                                            ? Colors.white
+                                            : Colors.grey.shade600),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Customer',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                        color: !_isAdminMode
+                                            ? Colors.white
+                                            : Colors.grey.shade600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setState(() => _isAdminMode = true),
+                              child: Container(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: _isAdminMode
+                                      ? Colors.red
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.admin_panel_settings,
+                                        size: 18,
+                                        color: _isAdminMode
+                                            ? Colors.white
+                                            : Colors.grey.shade600),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Admin',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                        color: _isAdminMode
+                                            ? Colors.white
+                                            : Colors.grey.shade600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
 
                     // ── Email Field ─────────────────────────────────────────
                     TextFormField(
@@ -276,9 +393,9 @@ class _LoginState extends State<Login> with SingleTickerProviderStateMixin {
                                   strokeWidth: 2.5,
                                 ),
                               )
-                            : const Text(
-                                'Login',
-                                style: TextStyle(
+                            : Text(
+                                _isAdminMode ? 'Login as Admin' : 'Login',
+                                style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                   letterSpacing: 0.5,
