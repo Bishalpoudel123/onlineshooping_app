@@ -1,7 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import '../models/cart_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../models/cart_cubit.dart';
 import '../servies/auth_servies.dart';
 import 'login.dart';
 
@@ -20,7 +21,7 @@ class _BlockGateState extends State<BlockGate> {
   Future<void> _logout() async {
     final navigator = Navigator.of(context);
     await AuthService.signOut();
-    cart.clear();
+    context.read<CartCubit>().clear();
     navigator.pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const Login()), (_) => false);
   }

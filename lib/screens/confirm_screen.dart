@@ -1,7 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import '../models/cart_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../models/cart_cubit.dart';
 import '../servies/auth_servies.dart';
 import '../servies/email_servies.dart';
 
@@ -40,15 +41,18 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
   }
 
   Future<void> _order() async {
-    if (!_form.currentState!.validate() || cart.count == 0) return;
+    // Cubit ko current snapshot 'state' property bata read garincha
+    // (.read() le rebuild trigger gardaina, euta patak matra value lincha)
+    final cartCubit = context.read<CartCubit>();
+    if (!_form.currentState!.validate() || cartCubit.state.count == 0) return;
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
       final user = FirebaseAuth.instance.currentUser!;
-      final summary = cart.items.entries
+      final summary = cartCubit.state.items.entries
           .map((e) => '${e.key.name} x${e.value}')
           .join(', ');
-      final amount = cart.total;
+      final amount = cartCubit.state.total;
       await FirebaseFirestore.instance
           .collection('users/${user.uid}/orders')
           .add({
@@ -70,7 +74,7 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
         productName: summary,
         productPrice: amount,
       );
-      cart.clear();
+      cartCubit.clear();
       messenger.showSnackBar(SnackBar(
           content: Text(sent
               ? 'Order placed. Email sent.'
@@ -103,15 +107,19 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
             keyboardType: TextInputType.phone,
             decoration: const InputDecoration(
                 labelText: 'Phone', border: OutlineInputBorder()),
-            validator: (v) => RegExp(r'^\+?[0-9]{7,15}$').hasMatch((v ?? '').trim())
-                ? null
-                : 'Valid phone halnus',
+            validator: (v) =>
+                RegExp(r'^\+?[0-9]{7,15}$').hasMatch((v ?? '').trim())
+                    ? null
+                    : 'Valid phone halnus',
           ),
           const ListTile(
-              leading: Icon(Icons.payments),
-              title: Text('Cash on Delivery')),
-          Text('Total: Rs. ${cart.total.toStringAsFixed(2)}',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              leading: Icon(Icons.payments), title: Text('Cash on Delivery')),
+          BlocBuilder<CartCubit, CartState>(
+            builder: (_, cartState) => Text(
+                'Total: Rs. ${cartState.total.toStringAsFixed(2)}',
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          ),
           const SizedBox(height: 16),
           FilledButton(
             onPressed: _busy ? null : _order,

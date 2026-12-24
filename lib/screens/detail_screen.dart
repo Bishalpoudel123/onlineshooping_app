@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../models/cart_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../models/cart_cubit.dart';
 import '../models/product.dart';
 import '../servies/fav_servies.dart';
 
@@ -39,7 +40,7 @@ class DetailScreen extends StatelessWidget {
           icon: const Icon(Icons.add_shopping_cart),
           label: const Text('Add to cart'),
           onPressed: () {
-            cart.change(product, 1);
+            context.read<CartCubit>().change(product, 1);
             ScaffoldMessenger.of(context)
                 .showSnackBar(const SnackBar(content: Text('Added to cart')));
           },

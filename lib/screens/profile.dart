@@ -5,9 +5,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 //import '../services/auth_service.dart';
 import 'login.dart';
 import 'orders_screen.dart';
-import 'admin_screen.dart';
+import 'admin_gate.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../models/cart_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../models/cart_cubit.dart';
 
 class Profile extends StatefulWidget {
   const Profile({super.key});
@@ -58,7 +59,7 @@ class _ProfileState extends State<Profile> {
 
     if (confirm == true) {
       await AuthService.signOut();
-      cart.clear();
+      context.read<CartCubit>().clear();
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
         context,
@@ -109,24 +110,21 @@ class _ProfileState extends State<Profile> {
 
             const Divider(),
 
-            if ((FirebaseAuth.instance.currentUser?.email ?? '').isNotEmpty)
-              StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                stream: FirebaseFirestore.instance
-                    .doc(
-                        'admins/${FirebaseAuth.instance.currentUser!.email!.toLowerCase()}')
-                    .snapshots(),
-                builder: (_, snap) => snap.data?.exists == true
-                    ? ListTile(
-                        leading: const Icon(Icons.admin_panel_settings,
-                            color: Colors.red),
-                        title: const Text('Admin Panel'),
-                        onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const AdminScreen())),
-                      )
-                    : const SizedBox.shrink(),
-              ),
+            FutureBuilder(
+              future: FirebaseFirestore.instance
+                  .doc(
+                      'admins/${FirebaseAuth.instance.currentUser?.email?.toLowerCase()}')
+                  .get(),
+              builder: (_, snap) => snap.data?.exists == true
+                  ? ListTile(
+                      leading: const Icon(Icons.admin_panel_settings,
+                          color: Colors.red),
+                      title: const Text('Admin Panel'),
+                      onTap: () => Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const AdminGate())),
+                    )
+                  : const SizedBox.shrink(),
+            ),
             ListTile(
               leading:
                   const Icon(Icons.shopping_bag_outlined, color: Colors.red),

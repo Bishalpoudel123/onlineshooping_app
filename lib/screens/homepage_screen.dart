@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import '../models/cart_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../models/cart_cubit.dart';
 import '../models/product.dart';
 import 'detail_screen.dart';
 
@@ -25,7 +26,8 @@ class _HomepageScreenState extends State<HomepageScreen> {
           actions: [
             IconButton(
                 tooltip: 'Sort by price',
-                icon: Icon(_lowFirst ? Icons.arrow_upward : Icons.arrow_downward),
+                icon:
+                    Icon(_lowFirst ? Icons.arrow_upward : Icons.arrow_downward),
                 onPressed: () => setState(() => _lowFirst = !_lowFirst)),
           ]),
       body: Column(children: [
@@ -41,7 +43,8 @@ class _HomepageScreenState extends State<HomepageScreen> {
         ),
         Expanded(
           child: StreamBuilder(
-            stream: FirebaseFirestore.instance.collection('products').snapshots(),
+            stream:
+                FirebaseFirestore.instance.collection('products').snapshots(),
             builder: (context, snap) {
               if (snap.hasError) return Center(child: Text('${snap.error}'));
               if (!snap.hasData) {
@@ -112,12 +115,18 @@ class _HomepageScreenState extends State<HomepageScreen> {
                                   title: Text(p.name,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis),
-                                  subtitle: Text(
-                                      'Rs. ${p.price.toStringAsFixed(0)}'),
+                                  subtitle:
+                                      Text('Rs. ${p.price.toStringAsFixed(0)}'),
                                   trailing: IconButton(
                                       icon: const Icon(Icons.add_shopping_cart,
                                           color: Colors.red),
-                                      onPressed: () => cart.change(p, 1)),
+                                      // cart.change(p, 1) ko sattama:
+                                      // context.read<CartCubit>() le CartCubit
+                                      // instance pauchha (BlocProvider bata,
+                                      // jun main.dart ma app ko top ma raakhieko cha)
+                                      onPressed: () => context
+                                          .read<CartCubit>()
+                                          .change(p, 1)),
                                 ),
                               ]),
                         ),

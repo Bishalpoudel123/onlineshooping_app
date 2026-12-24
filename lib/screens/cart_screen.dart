@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../models/cart_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../models/cart_cubit.dart';
 import 'confirm_screen.dart';
 
 class CartScreen extends StatelessWidget {
@@ -12,27 +13,31 @@ class CartScreen extends StatelessWidget {
           title: const Text('My Cart'),
           backgroundColor: Colors.red,
           foregroundColor: Colors.white),
-      body: ListenableBuilder(
-        listenable: cart,
-        builder: (context, _) {
-          if (cart.count == 0) {
+      // ListenableBuilder(listenable: cart, ...) ko sattama BlocBuilder
+      body: BlocBuilder<CartCubit, CartState>(
+        builder: (context, cartState) {
+          if (cartState.count == 0) {
             return const Center(child: Text('Your cart is empty'));
           }
           return Column(children: [
             Expanded(
               child: ListView(children: [
-                for (final e in cart.items.entries)
+                for (final e in cartState.items.entries)
                   ListTile(
                     title: Text(e.key.name),
                     subtitle: Text('Rs. ${e.key.price.toStringAsFixed(2)}'),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       IconButton(
                           icon: const Icon(Icons.remove),
-                          onPressed: () => cart.change(e.key, -1)),
+                          // cart.change(...) ko sattama
+                          // context.read<CartCubit>().change(...)
+                          onPressed: () =>
+                              context.read<CartCubit>().change(e.key, -1)),
                       Text('${e.value}'),
                       IconButton(
                           icon: const Icon(Icons.add),
-                          onPressed: () => cart.change(e.key, 1)),
+                          onPressed: () =>
+                              context.read<CartCubit>().change(e.key, 1)),
                     ]),
                   ),
               ]),
@@ -42,7 +47,8 @@ class CartScreen extends StatelessWidget {
               child: FilledButton(
                 onPressed: () => Navigator.push(context,
                     MaterialPageRoute(builder: (_) => const ConfirmScreen())),
-                child: Text('Checkout  Rs. ${cart.total.toStringAsFixed(2)}'),
+                child:
+                    Text('Checkout  Rs. ${cartState.total.toStringAsFixed(2)}'),
               ),
             ),
           ]);
